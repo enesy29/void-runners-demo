@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307111e'/%3E%3Cpolygon points='32,8 50,48 32,39 14,48' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='2'/%3E%3C/svg%3E">
+  <title>VOID RUNNERS: EXTRACTION</title>
+  <meta name="description" content="Void Runners: Extraction is a single-player tactical space extraction game. Clear Galaxy Gate waves, loot wrecks, upgrade your ship, and extract before you lose everything.">
+  <meta name="theme-color" content="#050b14">
+  <meta name="application-name" content="Void Runners: Extraction">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VOID RUNNERS: EXTRACTION">
+  <meta property="og:description" content="Clear Galaxy Gate waves, loot wrecks, upgrade your ship, and extract before you lose everything.">
+  <!-- Set this to an absolute https:// URL on the production domain before publishing. -->
+  <meta property="og:image" content="./assets/maps/frost-sector-preview.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VOID RUNNERS: EXTRACTION">
+  <meta name="twitter:description" content="A single-player tactical space extraction game.">
+  <meta name="twitter:image" content="./assets/maps/frost-sector-preview.webp">
+  <script type="module" crossorigin src="./assets/index-B8w4QNsA.js"></script>
+</head>
+<body class="in-hangar">
+<canvas id="game"></canvas>
+
+<!-- IN-GAME TACTICAL HUD -->
+<div id="hud">
+  <!-- Top-Left: Ship Status + Hull/Shield/Energy Bars + Brand -->
+  <div id="brand" class="panel">
+    <div class="brand-head">
+      <div class="brand-ident">
+        <div class="logo">VOID <span>RUNNERS</span></div>
+        <div class="sub" id="hudShipName">◈ VLR-7 HAWK · SOLO BUILD</div>
+        <div class="pilot-tag" id="hudPilotName">UNREGISTERED PILOT</div>
+        <div class="loadout-tag" id="hudLoadout">LCB-10 · SG-1 · E-1</div>
+      </div>
+      <div class="brand-head-right">
+        <div class="hull-readout"><small>HULL</small><b id="hull2">100%</b></div>
+        <button type="button" id="toggleStatsPanel" class="hud-collapse-btn" aria-expanded="true" title="Collapse/Expand Player Stats">«</button>
+      </div>
+    </div>
+    <div class="hud-panel-body">
+      <div class="hud-quick-btns">
+        <button type="button" id="hudConfigBtn" class="hud-config-btn" data-testid="hud-config-btn">CFG 1 [C]</button>
+        <button type="button" id="hudAttackBtn" class="hud-attack-btn" data-testid="hud-attack-btn">FIRE [F]</button>
+      </div>
+      <div class="hud-bars">
+        <div class="hbar-row">
+          <span>HP</span>
+          <div class="bar health-bar"><div id="hullbar" class="fill" style="width:100%"></div></div>
+          <b id="healthState">OPTIMAL</b>
+        </div>
+        <div class="hbar-row">
+          <span>SHD</span>
+          <div class="bar shield-bar"><div id="shieldbar" class="fill" style="width:35%"></div></div>
+          <b id="shieldState">READY</b>
+        </div>
+        <div class="hbar-row">
+          <span>EN</span>
+          <div class="bar energy-bar"><div id="energybar" class="fill" style="width:100%"></div></div>
+          <b id="energyState">100%</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left: Active Mission Window -->
+  <div id="mission" class="panel">
+    <button type="button" id="toggleMissionPanel" class="hud-header-toggle" aria-expanded="true">
+      <span class="label" id="missionTitle" style="margin:0">GALAXY GATE // NEBULA</span>
+      <em class="hud-chevron">−</em>
+    </button>
+    <div class="hud-panel-body">
+      <div class="task"><span id="check1" class="check">○</span><span>Wave <b id="goalCount">1/10</b></span></div>
+      <div class="task"><span id="check2" style="color:#7f91ad">○</span><span>Hostiles left <b id="missionHostiles">0</b></span></div>
+      <div class="task"><span id="check3" style="color:#7f91ad">○</span><span id="missionGateStatus">Clear wave to open gates</span></div>
+      <div class="mission-foot">SECTOR: <b id="hudSectorName">A-1 / SHATTERED NEBULA</b> · <span id="timer">00:00</span><div class="mmo-tag">SOLO GATE · MMO EXPANSION NEXT</div></div>
+    </div>
+  </div>
+
+  <!-- Left-Bottom: Tactical Comms / Chat Panel -->
+  <div id="hudChat" class="hud-chat">
+    <button type="button" id="openChatBtn" class="hud-chat-fab" aria-label="Open Tactical Chat" aria-expanded="true" title="Open Tactical Chat">▤</button>
+    <div class="panel hud-chat-box">
+      <div class="hud-chat-head">
+        <span>COMMS // SYSTEM</span>
+        <button type="button" id="closeChatBtn" class="hud-collapse-btn" aria-label="Minimize Chat" title="Minimize Chat">»</button>
+      </div>
+      <div id="hudChatLog" class="hud-chat-log"></div>
+      <form id="hudChatForm" class="hud-chat-form">
+        <input id="hudChatInput" type="text" maxlength="80" placeholder="Pilot log / message..." autocomplete="off">
+        <button type="submit" aria-label="Send message">➤</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top-Center: Telemetry Strip -->
+  <div id="topstats">
+    <div class="panel stat"><small>WAVE</small><strong id="hudWave">1 / 10</strong></div>
+    <div class="panel stat"><small>HOSTILES</small><strong id="hudRemaining" style="color:#ff8ea6">0</strong></div>
+    <div class="panel stat"><small>LIVES</small><strong id="hudLives" style="color:#6effb8">▰▰▰</strong></div>
+    <div class="panel stat"><small>VOIDIUM</small><strong id="loot" style="color:#f59e0b">000</strong></div>
+    <div class="panel stat"><small>HULL</small><strong id="hull">100%</strong></div>
+  </div>
+
+  <!-- Portal Prompt Banner (visible between waves or in extraction zone) -->
+  <div id="portalBanner" class="portal-banner" hidden>
+    <span id="portalBannerText">WAVE CLEARED · CHOOSE JUMP GATE</span>
+    <div class="portal-banner-actions">
+      <button type="button" id="btnNextWaveGate" class="portal-btn next">NEXT WAVE [J]</button>
+      <button type="button" id="btnExtractChannel" class="portal-btn exit">EXTRACT [E] (5s)</button>
+    </div>
+  </div>
+
+  <!-- Top-Right: Tactical Target Lock Window (DarkOrbit Target Box) -->
+  <div id="targetBox" class="panel">
+    <div class="target-head">
+      <span id="targetName">NO TARGET LOCKED</span>
+      <span id="targetRole" class="target-tag">SCANNING</span>
+    </div>
+    <div class="target-bar-wrap">
+      <div class="bar target-bar"><div id="targetHpFill" class="fill" style="width:0%"></div></div>
+      <b id="targetHpText">--</b>
+    </div>
+    <div class="target-bar-wrap target-shield-wrap" id="targetShieldWrap" hidden>
+      <div class="bar target-bar target-shield-bar"><div id="targetShieldFill" class="fill" style="width:0%"></div></div>
+      <b id="targetShieldText">--</b>
+    </div>
+  </div>
+
+  <!-- Boss Bar -->
+  <div id="bossbar" class="panel">
+    <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:5px"><b style="color:#f59e0b;letter-spacing:1.8px">SECTOR WARDEN</b><span id="bosshptext">100%</span></div>
+    <div class="bossfill" id="bosshp"></div>
+  </div>
+
+  <!-- Bottom-Center: DarkOrbit Quick-Slot Action Bar (Ammo x1-x4/RSB + Rockets + Repair + 1-4 Skills + XP) -->
+  <div id="bottom">
+    <div class="qbar-group qbar-ammo">
+      <div class="qslot active-ammo" id="ammoSlot1" data-ammo="x1" title="LCB-10 x1 Laser (Unlimited) [Z]"><span class="slot-glyph">▮</span><small>x1</small><b>∞</b></div>
+      <div class="qslot" id="ammoSlot2" data-ammo="x2" title="MCB-25 x2 Laser [Z]"><span class="slot-glyph">≡</span><small>x2</small><b id="stockX2">800</b></div>
+      <div class="qslot" id="ammoSlot3" data-ammo="x3" title="MCB-50 x3 Laser [Z]"><span class="slot-glyph">⋮</span><small>x3</small><b id="stockX3">400</b></div>
+      <div class="qslot" id="ammoSlot4" data-ammo="x4" title="UCB-100 x4 White Laser [Z]"><span class="slot-glyph">✦</span><small>x4</small><b id="stockX4">150</b></div>
+      <div class="qslot" id="ammoSlotRsb" data-ammo="rsb" title="RSB-75 Burst Laser (3s CD) [Z]"><span class="slot-glyph">≋</span><small>RSB</small><b id="stockRsb">50</b></div>
+    </div>
+    <div class="qbar-sep"></div>
+    <div class="qbar-group qbar-rockets">
+      <div class="qslot rocket-slot" id="rocketSlotBtn" title="Cycle Rocket Type / Fire Rocket [X]"><span class="slot-glyph">➤</span><small id="rocketLabel">R310</small><b id="stockRocket">∞</b></div>
+      <div class="qslot util-slot active-util" id="hudAutoRocketBtn" title="Toggle Auto-Rocket Launcher [V]"><span class="slot-glyph">◎</span><small>AUTO-R</small><b id="autoRocketTag">ON</b></div>
+      <div class="qslot util-slot" id="hudRepairBtn" title="Repair Robot (Stationary) [H]"><span class="slot-glyph">+</span><small>REP</small><b>H</b></div>
+    </div>
+    <div class="qbar-sep"></div>
+    <div class="qbar-group">
+      <div class="skill ready" id="skillQ" title="Laser Burst / Overdrive [1]"><span class="slot-glyph">≫</span><small>OVR</small><b>1</b></div>
+      <div class="skill ready" id="skillW" title="Rocket Volley [2]"><span class="slot-glyph">➤</span><small>MSL</small><b>2</b></div>
+      <div class="skill" id="skillE" title="Shield Pulse [3]"><span class="slot-glyph">⬡</span><small>SHD</small><b>3</b></div>
+      <div class="skill ready" id="skillR" title="Singularity Nova [4 / R]"><span class="slot-glyph">◉</span><small>NVA</small><b>4</b></div>
+    </div>
+    <div class="qbar-sep"></div>
+    <div id="xp" class="panel">
+      <div style="display:flex;justify-content:space-between;font-size:10px"><b>RANK <span id="hudRank">01</span></b><span id="xpnum">0 / 1,000 RUN XP</span></div>
+      <div class="xpbar"><div id="xpfill"></div></div>
+    </div>
+  </div>
+
+  <!-- Right-Bottom: Tactical Radar + Coordinates (Click to Fly, Tap Button to Zoom) -->
+  <div id="right" class="panel">
+    <button type="button" id="toggleMinimapBtn" class="hud-header-toggle minimap-toggle" aria-expanded="false" title="Tap to enlarge/shrink Minimap">
+      <span class="label" style="margin:0">MINIMAP</span>
+      <span id="hudCoords" class="coords">000 / 000</span>
+      <em id="minimapZoomTag" class="hud-chevron">⤢</em>
+    </button>
+    <canvas id="radar" width="174" height="174" title="Click or tap minimap to fly to coordinates"></canvas>
+    <div class="radar-legend"><span>● YOU</span><span style="color:#ef4444">● NPC</span><span style="color:#38bdf8">✦ NAV</span><span style="color:#5bc0de">◎ GATE</span></div>
+  </div>
+  <!-- Mobile Secondary Panel Icon Rail (hidden on desktop) -->
+  <div id="mobileHudRail" class="mobile-hud-rail" aria-label="Mobile HUD Panels">
+    <button type="button" id="mobToggleMission" class="mob-rail-btn" aria-label="Toggle Missions" title="Missions">◎</button>
+    <button type="button" id="mobToggleCargo" class="mob-rail-btn" aria-label="Toggle Cargo" title="Cargo">◈</button>
+    <button type="button" id="mobToggleChat" class="mob-rail-btn" aria-label="Toggle Chat" title="Comms">▤</button>
+    <button type="button" id="mobToggleAmmo" class="mob-rail-btn mob-ammo-btn" aria-label="Toggle Ammo &amp; Utility Bar" title="Ammo &amp; Rockets"><span id="mobAmmoBadge">x1</span></button>
+  </div>
+
+  <!-- Cargo Bay (above Radar, Tap to Collapse) -->
+  <div id="cargo" class="panel">
+    <button type="button" id="toggleCargoPanel" class="hud-header-toggle" aria-expanded="true">
+      <span class="label" style="margin:0">CARGO</span>
+      <span id="cargoCapText" class="cargo-cap-badge">0/250</span>
+      <span id="cargoCompBadge" class="cargo-comp-badge" hidden>COMP</span>
+      <b style="color:#f59e0b;font-size:10px;margin-left:auto" id="cargoValue">0 V</b>
+      <em class="hud-chevron">−</em>
+    </button>
+    <div class="hud-panel-body">
+      <div class="slots">
+        <div class="slot"><span class="slot-glyph">◆</span><small id="c1">0</small></div>
+        <div class="slot"><span class="slot-glyph">▣</span><small id="c2">0</small></div>
+        <div class="slot"><span class="slot-glyph">●</span><small id="c3">0</small></div>
+        <div class="slot"><span class="slot-glyph">⬢</span><small id="c4">0</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">WASD / L-CLICK — MOVE · R-CLICK / TAB — LOCK · F — FIRE · 1-4/R — SKILLS · SHIFT — BOOST · SPACE — BRAKE · E — EXTRACT · G — LOOT</div>
+</div>
+<div id="coach" role="status" aria-live="polite" hidden>
+  <span class="coach-step" id="coachStep">01</span>
+  <div class="coach-copy">
+    <b id="coachTitle">MOVE</b>
+    <span id="coachText">WASD / drag the left stick to fly.</span>
+  </div>
+  <button type="button" id="coachSkip">SKIP</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- DARKORBIT TACTICAL HANGAR OVERLAY -->
+<div id="overlay">
+  <div class="hangar-backdrop" aria-hidden="true"></div>
+
+  <div class="menu-shell">
+    <!-- TOP NAVIGATION -->
+    <header class="menu-top">
+      <div class="menu-brand">
+        <span class="brand-emblem">◢</span>
+        <div>
+          <div class="brand-main">VOID <span>RUNNERS</span></div>
+          <small>EXTRACTION</small>
+        </div>
+      </div>
+
+      <nav class="nav-group" aria-label="Main Menu">
+        <button class="nav-btn active" data-tab="home" aria-label="Hangar"><i class="ni">⌂</i><span>Hangar</span></button>
+        <button class="nav-btn" data-tab="equipment" aria-label="Equipment"><i class="ni">⚙</i><span>Equipment</span></button>
+        <button class="nav-btn" data-tab="shop" aria-label="Shop"><i class="ni">▤</i><span>Shop</span></button>
+        <button class="nav-btn" data-tab="sectors" aria-label="Operation"><i class="ni">⚔</i><span>Operation</span></button>
+        <button class="nav-btn" data-tab="bio" aria-label="Pilot BIO"><i class="ni">✦</i><span>Pilot BIO</span></button>
+        <button class="nav-btn" data-tab="missions" aria-label="Missions"><i class="ni">◎</i><span>Missions</span><em id="missionsNavBadge" class="nav-badge" hidden>0</em></button>
+        <button class="nav-btn" data-tab="settings" aria-label="Settings"><i class="ni">⚙</i><span>Settings</span></button>
+      </nav>
+
+      <div class="top-right">
+        <div class="wallet">
+          <div class="wallet-pill gold">
+            <span class="w-ico">◈</span>
+            <b id="walletVoidium">0</b>
+            <button class="w-plus" data-goto="missions" title="Earn Voidium">+</button>
+          </div>
+          <div class="wallet-pill violet">
+            <span class="w-ico">✦</span>
+            <b id="walletCores">0</b>
+            <button class="w-plus" data-goto="missions" title="Earn Zenium">+</button>
+          </div>
+          <div class="wallet-pill cyan">
+            <span class="w-ico">❖</span>
+            <b id="walletDisks">0</b>
+            <button class="w-plus" data-goto="bio" title="Log-Disks (Pilot BIO)">+</button>
+          </div>
+        </div>
+        <button class="icon-btn" id="btnFullscreen" title="Fullscreen">⛶</button>
+      </div>
+    </header>
+
+    <!-- HOME / HANGAR VIEW -->
+    <section class="tab-view active" data-view="home">
+      <div class="hangar-main">
+        <!-- LEFT COLUMN -->
+        <aside class="col-left">
+          <div class="glass-panel pilot-season-card">
+            <div class="profile-row">
+              <div class="avatar-frame">
+                <img class="avatar-img" src="./assets/avatar.webp" alt="Pilot">
+                <span class="rank-pip">V</span>
+              </div>
+              <div class="pilot-meta">
+                <div class="pilot-name">Commander</div>
+                <div class="pilot-lvl">Level <b id="pilotLevel">2</b></div>
+                <div class="xp-caption">XP <span id="menuXpText">440 / 1,000</span></div>
+                <div class="xp-track"><i id="menuXp"></i></div>
+              </div>
+            </div>
+
+            <div class="season-block">
+              <div class="season-banner">
+                <div class="season-title">Season 1: Shattered Sector</div>
+                <div class="season-time">Season XP: <span id="seasonXpText">0</span></div>
+              </div>
+              <div class="season-label">Season Rewards</div>
+              <div class="season-rewards" id="seasonRewards"></div>
+            </div>
+          </div>
+
+          <div class="glass-panel last-op-card">
+            <div class="panel-head">Last Operation</div>
+            <div class="last-op-art"></div>
+            <div class="last-run-banner" id="lastRunBanner">
+              <span class="status-dot">✓</span>
+              <b id="lastRunStatus">AWAITING FIRST SORTIE</b>
+            </div>
+            <div class="last-op-rows">
+              <div class="op-row"><span>Enemies Destroyed:</span><strong id="lastKills">0</strong></div>
+              <div class="op-row"><span>Best Score:</span><strong id="bestScore">0</strong></div>
+              <div class="op-row"><span>Total Extractions:</span><strong id="extractCount">0</strong></div>
+            </div>
+            <div class="muted" id="lastRunText" style="display:none">No operation yet</div>
+            <button class="wide-ghost-btn" data-goto="missions">☰ Full History</button>
+          </div>
+
+          <!-- Hidden compatibility bindings -->
+          <div class="economy-hidden" aria-hidden="true">
+            <strong id="bankedUi">0</strong><strong id="bankCores">0</strong><strong id="bankParts">0</strong>
+            <strong id="inventoryVoidium">0</strong><strong id="inventoryZenyum">0</strong><strong id="inventoryParts">0</strong>
+            <strong id="upgradeBank">0</strong><strong id="footerLastRun"></strong><strong id="footerLastLoot"></strong>
+            <strong id="footerBest">0</strong><strong id="footerExtract">0</strong><span id="hangarFeedback"></span>
+            <span id="sectorLabel">SECTOR A-1</span>
+          </div>
+        </aside>
+
+        <!-- CENTER STAGE -->
+        <main class="col-center">
+          <div class="stage-showcase">
+            <!-- Floating Ship Info -->
+            <div class="ship-info-float">
+              <div class="ship-name" id="selectedShipName">VLR-7 <span>Hawk</span></div>
+              <div class="ship-class-row">
+                <span class="class-badge">Class A</span>
+                <span class="ship-role" id="selectedShipDesc">Assault Fighter</span>
+              </div>
+              <div class="stat-bars">
+                <div class="sbar-row"><span>♥ Hull</span><div class="sbar-track"><i id="barStatHull" style="width:62%"></i></div><b id="statHull">100</b></div>
+                <div class="sbar-row"><span>✦ Damage</span><div class="sbar-track"><i id="barStatDamage" style="width:45%"></i></div><b id="statDamage">1</b></div>
+                <div class="sbar-row"><span>⬡ Shield</span><div class="sbar-track"><i id="barStatShield" style="width:35%"></i></div><b id="statShield">35</b></div>
+                <div class="sbar-row"><span>⚡ Speed</span><div class="sbar-track"><i id="barStatSpeed" style="width:72%"></i></div><b id="statSpeed">255</b></div>
+                <div class="sbar-row"><span>◇ Drones</span><div class="sbar-track"><i id="barStatDrones" style="width:0%"></i></div><b id="statDrones">0/8</b></div>
+              </div>
+              <button class="detail-btn" id="btnShipDetails">ⓘ Ship Details</button>
+            </div>
+
+            <!-- Ship Carousel -->
+            <div class="stage-viewport">
+              <button class="carousel-arrow left" id="prevShip" aria-label="Previous Ship">‹</button>
+              <div class="ship-illustration" id="shipArt"></div>
+              <button class="carousel-arrow right" id="nextShip" aria-label="Next Ship">›</button>
+            </div>
+
+            <!-- Concept-Art Quick Actions Rail -->
+            <div class="quick-actions-rail" aria-label="Quick Actions">
+              <span class="qa-head">QUICK ACTIONS</span>
+              <button type="button" data-goto="equipment"><span>⚙</span><b>Equipment</b></button>
+              <button type="button" id="quickGoDrones"><span>◇</span><b>Drones</b></button>
+              <button type="button" data-goto="bio"><span>✦</span><b>Pilot BIO</b></button>
+              <button type="button" id="quickRenamePilot"><span>✎</span><b>Rename</b></button>
+            </div>
+          </div>
+
+          <!-- 4 Ship Selection Cards -->
+          <div class="ship-select">
+            <div class="ship-option selected" data-ship="hawk">
+              <span class="ship-badge check">✓</span>
+              <span class="emoji"></span>
+              <b>VLR-7 Hawk</b>
+              <small>Starter · Balanced</small>
+            </div>
+            <div class="ship-option" data-ship="ravager">
+              <span class="ship-badge"></span>
+              <span class="emoji"></span>
+              <b>Ravager</b>
+              <small>Heavy · Damage +</small>
+            </div>
+            <div class="ship-option" data-ship="siren">
+              <span class="ship-badge"></span>
+              <span class="emoji"></span>
+              <b>Siren</b>
+              <small>Fast · Speed +</small>
+            </div>
+            <div class="ship-option" data-ship="wraith">
+              <span class="ship-badge lock" id="wraithLockIcon">LOCK</span>
+              <span class="emoji"></span>
+              <b>Wraith</b>
+              <small>Elite · Gunship</small>
+            </div>
+          </div>
+
+          <!-- Operation Launch Bar -->
+          <div class="glass-panel operation-bar">
+            <div class="op-bar-head">
+              <strong id="launchSectorName">Operation: Sector A-1</strong>
+              <div class="sector-pills">
+                <button class="sector-pill selected" data-sector="A-1">A-1</button>
+                <button class="sector-pill" data-sector="B-2">B-2</button>
+                <button class="sector-pill" data-sector="C-3">C-3</button>
+                <button class="sector-pill" data-sector="D-4">D-4</button>
+                <button class="sector-pill" data-sector="E-5">E-5</button>
+              </div>
+            </div>
+            <div class="difficulty-select" aria-label="Choose operation difficulty">
+              <span>DIFFICULTY</span>
+              <div class="difficulty-pills">
+                <button type="button" data-difficulty="easy" aria-pressed="false">EASY</button>
+                <button type="button" data-difficulty="normal" aria-pressed="true">NORMAL</button>
+                <button type="button" data-difficulty="hard" aria-pressed="false">HARD</button>
+              </div>
+              <small id="difficultySummary">NORMAL · BALANCED COMBAT AND REWARDS</small>
+            </div>
+            <div class="op-brief-strip">
+              <span id="sectorHazardTag" class="op-hazard-pill">HAZARD: Ion Slipstreams</span>
+              <span id="nextGoalBanner" class="op-goal-pill">NEXT GOAL: Hostile Sweep (0/25)</span>
+            </div>
+            <div class="op-bar-body">
+              <div class="sector-thumb" id="sectorThumb">
+                <span class="sector-thumb-tag" id="sectorThumbTag">NEBULA</span>
+              </div>
+              <div class="op-metrics">
+                <div class="op-metric"><span>☠</span><small>Enemy Level</small><b id="metricLevel">1 - 5</b></div>
+                <div class="op-metric"><span>◔</span><small>Est. Time</small><b id="metricTime">~ 4 min</b></div>
+                <div class="op-metric"><span>⬡</span><small>Rec. Power</small><b id="metricPower">100+</b></div>
+              </div>
+              <button id="start" class="launch-cta">
+                <span class="cta-play">▶</span>
+                <span>
+                  <b id="startTitle">ENTER GALAXY GATE</b>
+                  <small id="launchDesc">GALAXY GATE · 10 WAVES</small>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Runs Strip -->
+          <div class="glass-panel recent-runs-bar">
+            <span class="recent-label">Recent Runs</span>
+            <div class="recent-list" id="recentRunsList"></div>
+          </div>
+        </main>
+
+        <!-- RIGHT COLUMN: ACTIVE LOADOUT SUMMARY & QUICK ACCESS -->
+        <aside class="col-right hangar-equipment">
+          <div class="glass-panel equipment-panel">
+            <div class="panel-head"><span>SHIP CONFIGURATION</span><small>C: SWITCH</small></div>
+            <div class="config-cards" role="tablist" aria-label="Select active configuration">
+              <button type="button" class="config-card active" data-config-tab="1">
+                <b>CONFIG 1</b><small id="config1Summary">2L · 1S · 1E</small><em id="config1Badge">ACTIVE</em>
+              </button>
+              <button type="button" class="config-card" data-config-tab="2">
+                <b>CONFIG 2</b><small id="config2Summary">2L · 1S · 1E</small><em id="config2Badge">STANDBY</em>
+              </button>
+            </div>
+            <div class="home-loadout-summary" id="homeLoadoutSummary">
+              <div class="op-row"><span>Ship Lasers</span><strong id="homeSumLasers">2 / 4</strong></div>
+              <div class="op-row"><span>Shield Generators</span><strong id="homeSumShields">1</strong></div>
+              <div class="op-row"><span>Speed Engines</span><strong id="homeSumEngines">1</strong></div>
+              <div class="op-row"><span>Active Drones</span><strong id="homeSumDrones">0 / 8</strong></div>
+            </div>
+            <div class="home-equip-actions">
+              <button type="button" class="do-primary-btn" data-goto="equipment">⚙ MANAGE EQUIPMENT</button>
+              <button type="button" class="do-secondary-btn" data-goto="shop">▤ OPEN GALACTIC SHOP</button>
+            </div>
+            <div class="config-tip">Open <b>Equipment</b> to drag &amp; drop Lasers, Shields, Engines, and Drones into <kbd>CONFIG 1</kbd> and <kbd>CONFIG 2</kbd>. Press <kbd>CTRL</kbd> in flight to auto-lock &amp; attack.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- DARKORBIT EQUIPMENT WORKBENCH TAB -->
+    <section class="tab-view" data-view="equipment">
+      <div class="glass-panel subtab-panel do-equipment-panel">
+        <div class="do-topbar">
+          <div class="do-topbar-left">
+            <span class="do-title">EQUIPMENT HANGAR</span>
+            <div class="do-config-tabs" role="tablist" aria-label="Edit configuration">
+              <button type="button" class="do-cfg-btn active" data-eq-config-tab="1">CONFIG 1</button>
+              <button type="button" class="do-cfg-btn" data-eq-config-tab="2">CONFIG 2</button>
+            </div>
+            <span id="editingConfigLabel" class="do-edit-pill">EDITING CONFIG 1</span>
+            <span id="activeConfigLabel" class="do-active-pill">ACTIVE: C1</span>
+          </div>
+          <div class="do-topbar-right">
+            <button type="button" id="btnCopyConfig" class="mini-ghost-btn" title="Copy current config to the other configuration">COPY C1 → C2</button>
+            <button type="button" id="btnAutoEquip" class="mini-ghost-btn" title="Auto-equip best items">AUTO-EQUIP</button>
+            <button type="button" id="btnClearConfig" class="mini-ghost-btn" title="Clear this config">CLEAR CFG</button>
+            <button type="button" class="mini-btn" data-goto="shop">▤ Shop</button>
+            <button type="button" class="mini-btn" data-goto="home">← Hangar</button>
+          </div>
+        </div>
+
+        <div class="do-stats-strip">
+          <div><small>SHIP</small><strong id="eqStatShip">VLR-7 Hawk</strong></div>
+          <div><small>HULL</small><strong id="eqStatHull">100</strong></div>
+          <div><small>SHIELD</small><strong id="eqStatShield">35</strong></div>
+          <div><small>DAMAGE</small><strong id="eqStatDamage">2.8</strong></div>
+          <div><small>SPEED</small><strong id="eqStatSpeed">238</strong></div>
+          <div><small>DRONES</small><strong id="eqStatDrones">0 / 8</strong></div>
+        </div>
+        <div id="cfgCompareStrip" class="do-compare-strip"></div>
+
+        <div class="do-workbench">
+          <!-- LEFT: SHIP & DRONE SLOTS -->
+          <div class="do-bay-col">
+            <div class="hangar-subtabs" role="tablist" aria-label="Hangar equipment bays">
+              <button type="button" data-hangar-tab="ship" class="active">▲ SHIP SLOTS</button>
+              <button type="button" data-hangar-tab="drones">◇ DRONES <em id="droneCountBadge">0/8</em></button>
+            </div>
+
+            <div id="hangarShipPane" class="hangar-pane active">
+              <div class="do-ship-diagram">
+                <div class="slot-section">
+                  <div class="slot-section-head">
+                    <span id="shipLaserHead">LASER SLOTS (0/4)</span>
+                    <small>LASERS</small>
+                  </div>
+                  <div id="shipLaserSlots" class="do-slot-grid" data-testid="ship-laser-slots"></div>
+                </div>
+                <div class="do-ship-center">
+                  <img id="eqShipDiagramImg" src="./assets/hawk.webp" alt="Active Ship Silhouette">
+                  <b id="eqShipDiagramName">VLR-7 HAWK</b>
+                  <small>DRAG OR CLICK</small>
+                </div>
+                <div class="slot-section">
+                  <div class="slot-section-head">
+                    <span id="shipGenHead">GENERATORS (0/4)</span>
+                    <small>SHD / ENG</small>
+                  </div>
+                  <div id="shipGenSlots" class="do-slot-grid" data-testid="ship-gen-slots"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="hangarDronesPane" class="hangar-pane">
+              <div class="slot-section-head">
+                <span id="dronePaneHead">DRONE BAYS (0 / 8)</span>
+                <button type="button" id="btnGoBuyDrone" class="mini-ghost-btn">+ BUY DRONES IN SHOP</button>
+              </div>
+              <div id="droneSlotList" class="do-drone-grid" data-testid="drone-slot-list"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT: INVENTORY (DRAG & DROP OR CLICK) -->
+          <div class="do-inv-col">
+            <div class="do-inv-head">
+              <span>INVENTORY · C<b id="shipInvConfigNum">1</b></span>
+              <small>DRAG TO SLOT OR CLICK</small>
+            </div>
+            <div class="do-inv-filters" role="tablist" aria-label="Inventory filters">
+              <button type="button" data-inv-filter="all" class="active">ALL</button>
+              <button type="button" data-inv-filter="laser">⚡ LASERS</button>
+              <button type="button" data-inv-filter="shield">⬡ SHIELDS</button>
+              <button type="button" data-inv-filter="engine">▲ ENGINES</button>
+            </div>
+            <div id="equipmentInventoryGrid" class="do-inv-grid" data-testid="equipment-inventory-grid"></div>
+            <div class="config-tip">Click an inventory item to auto-equip the first empty slot. Drag to choose a specific slot, or drag an equipped item back here to unequip.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DARKORBIT GALACTIC SHOP TAB -->
+    <section class="tab-view" data-view="shop">
+      <div class="glass-panel subtab-panel do-shop-panel">
+        <div class="do-topbar">
+          <div class="do-topbar-left">
+            <span class="do-title">GALACTIC SHOP</span>
+            <span class="do-wallet-badge">◈ <b id="shopBanked">0</b> VOIDIUM</span>
+          </div>
+          <div class="do-topbar-right">
+            <button type="button" class="mini-btn" data-goto="equipment">⚙ Equipment</button>
+            <button type="button" class="mini-btn" data-goto="home">← Hangar</button>
+          </div>
+        </div>
+        <div class="equipment-tabs do-shop-tabs" role="tablist" aria-label="Shop categories">
+          <button type="button" data-equipment-type="laser" class="active">⚡ Lasers</button>
+          <button type="button" data-equipment-type="shield">⬡ Shields</button>
+          <button type="button" data-equipment-type="engine">▲ Engines</button>
+          <button type="button" data-equipment-type="drone">◇ Drones</button>
+          <button type="button" data-equipment-type="ammo">▮ Ammo &amp; Rockets</button>
+          <button type="button" data-equipment-type="cpu">⚙ Tech &amp; CPUs</button>
+        </div>
+        <div class="panel-head shop-head"><span id="equipmentShopTitle">LASER SHOP</span><small id="shopWalletHint">OWNED GEAR CAN BE USED IN BOTH C1 &amp; C2</small></div>
+        <div id="equipmentShopList" class="do-shop-grid" data-testid="equipment-shop-list"></div>
+      </div>
+    </section>
+
+    <!-- OPERATION / SPACE MAP TAB -->
+    <section class="tab-view" data-view="sectors">
+      <div class="glass-panel subtab-panel space-map-panel">
+        <div class="panel-head"><span>SPACE MAP // GALAXY GATES</span><button class="mini-btn" data-goto="home">← Hangar</button></div>
+        <div class="space-map-track">
+          <button type="button" class="space-node sector-option selected" data-sector="A-1">
+            <span class="sector-art">◈</span>
+            <b>Sector A-1</b>
+            <small>Shattered Nebula · Lv 1–5</small>
+            <em id="bestWave-A-1">Best: 0/10</em>
+          </button>
+          <span class="space-link" aria-hidden="true"></span>
+          <button type="button" class="space-node sector-option" data-sector="B-2">
+            <span class="sector-art">☄️</span>
+            <b>Sector B-2</b>
+            <small>Asteroid Belt · +45% Loot</small>
+            <em id="bestWave-B-2">Best: 0/10</em>
+          </button>
+          <span class="space-link" aria-hidden="true"></span>
+          <button type="button" class="space-node sector-option" data-sector="C-3">
+            <span class="sector-art">▮</span>
+            <b>Sector C-3</b>
+            <small>Volcanic Rift · +90% Loot</small>
+            <em id="bestWave-C-3">Best: 0/10</em>
+          </button>
+          <span class="space-link" aria-hidden="true"></span>
+          <button type="button" class="space-node sector-option" data-sector="D-4">
+            <span class="sector-art">◎</span>
+            <b>Sector D-4</b>
+            <small>Void Abyss · +160% Loot</small>
+            <em id="bestWave-D-4">Best: 0/10</em>
+          </button>
+          <span class="space-link" aria-hidden="true"></span>
+          <button type="button" class="space-node sector-option" data-sector="E-5">
+            <span class="sector-art">◈</span>
+            <b>Sector E-5</b>
+            <small>Solar Forge · +220% Loot</small>
+            <em id="bestWave-E-5">Best: 0/10</em>
+          </button>
+        </div>
+        <div class="space-map-footer">
+          <div class="muted" id="sectorFeedback">Sector A-1 selected.</div>
+          <button type="button" id="btnLaunchFromMap" class="do-primary-btn">▶ ENTER SELECTED GATE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PILOT BIO / SKILL TREE -->
+    <section class="tab-view" data-view="bio">
+      <div class="glass-panel subtab-panel bio-panel">
+        <div class="panel-head"><span>PILOT BIO // SKILL TREE</span><button class="mini-btn" data-goto="home">← Hangar</button></div>
+        <div class="bio-resources">
+          <div><small>LOG-DISKS</small><strong id="bioLogDisks">0</strong></div>
+          <div><small>PILOT POINTS</small><strong id="bioPoints">0</strong></div>
+          <div><small>NEXT POINT</small><strong id="bioNextCost">30</strong></div>
+          <button type="button" class="mini-btn" id="bioReset">RESET SKILLS</button>
+        </div>
+        <div class="bio-tracks" id="bioTracks"></div>
+        <p class="muted">Log-disks convert automatically into pilot points. Skills take effect immediately; a track's next skill requires the previous skill to be open.</p>
+      </div>
+    </section>
+
+    <!-- MISSIONS TAB -->
+    <section class="tab-view" data-view="missions">
+      <div class="glass-panel subtab-panel missions-panel">
+        <div class="panel-head"><span>SOLO MISSIONS &amp; HISTORY</span><button class="mini-btn" data-goto="home">← Hangar</button></div>
+        <div class="mission-tabs" role="tablist" aria-label="Mission categories">
+          <button type="button" data-mission-tab="daily" class="active">DAILY</button>
+          <button type="button" data-mission-tab="story">STORY</button>
+          <button type="button" data-mission-tab="history">HISTORY</button>
+        </div>
+        <div id="missionsList" class="missions-list" data-testid="missions-list"></div>
+        <div id="missionHistory" class="mission-history" hidden></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS & PROFILE TAB -->
+    <section class="tab-view" data-view="settings">
+      <div class="glass-panel subtab-panel settings-panel">
+        <div class="panel-head"><span>SETTINGS &amp; PILOT PROFILE</span><button class="mini-btn" data-goto="home">← Hangar</button></div>
+        <div class="profile-stats-grid">
+          <div><small>TOTAL KILLS</small><strong id="profileTotalKills">0</strong></div>
+          <div><small>WAVES CLEARED</small><strong id="profileWavesCleared">0</strong></div>
+          <div><small>GATES COMPLETED</small><strong id="profileGatesCleared">0</strong></div>
+          <div><small>BOSSES DEFEATED</small><strong id="profileBossKills">0</strong></div>
+        </div>
+        <div class="settings-grid">
+          <label class="op-row"><span>Show Damage Numbers</span><input type="checkbox" id="optDamageNumbers" checked></label>
+          <label class="op-row"><span>Show Flight Notifications</span><input type="checkbox" id="optNotifications" checked></label>
+          <label class="op-row"><span>Sound Effects</span><input type="checkbox" id="optSound" checked></label>
+          <label class="op-row"><span>Aim Assist</span><input type="checkbox" id="optAimAssist" checked></label>
+          <label class="op-row"><span>Screen Shake</span><input type="checkbox" id="optScreenShake" checked></label>
+          <label class="op-row"><span>Background Nebula &amp; Grid</span><input type="checkbox" id="optBgEffects" checked></label>
+          <label class="op-row"><span>Graphics Quality</span>
+            <select id="optGraphicsQuality" class="settings-select">
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low (Battery / FPS)</option>
+            </select>
+          </label>
+          <label class="op-row"><span>Auto-Cycle Target On Kill</span><input type="checkbox" id="optAutoCycleKill"></label>
+          <label class="op-row"><span>Auto-Rocket Launcher</span><input type="checkbox" id="optAutoRocket" checked></label>
+          <label class="op-row"><span>Auto Repair Robot</span><input type="checkbox" id="optAutoRepair" checked></label>
+        </div>
+        <div class="op-row"><span>Controls</span><strong id="settingsControlsText">WASD / L-CLICK — MOVE · R-CLICK / TAB — LOCK · F — FIRE · 1-4/R — SKILLS</strong></div>
+        <div class="op-row"><span>Pilot Profile</span><button class="mini-btn" id="editPilotBtn">Edit Pilot</button></div>
+        <div class="op-row"><span>Flight Tutorial</span><button class="mini-btn" id="replayTutorialBtn">Replay Tutorial</button></div>
+        <div class="op-row" id="privacyRow"><span>Privacy</span><a class="mini-btn" id="privacyPolicyLink" href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
+        <div class="op-row" id="fullscreenSettingsRow"><span>Display</span><button class="mini-btn" id="settingsFullscreenBtn" onclick="document.getElementById('btnFullscreen').click()">Toggle Fullscreen</button></div>
+        <div class="op-row" id="saveDataRow"><span>Save Data</span><button type="button" class="mini-btn" id="resetProgressBtn">Reset Progress</button></div>
+        <div class="op-row" id="backupSaveRow"><span>Backup Save</span><span style="display:flex;gap:6px"><button class="mini-btn" id="backupSaveBtn">Export</button><button class="mini-btn" id="importSaveBtn">Import</button></span></div>
+        <input type="file" id="importSaveInput" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- FIRST-RUN QUICK START (QUALITY / ONBOARDING) -->
+<div id="welcomeOverlay" class="welcome-overlay" hidden>
+  <div class="welcome-card">
+    <div class="welcome-kicker">VOID RUNNERS // FIRST SORTIE</div>
+    <h2>EXTRACT OR DIE</h2>
+    <p>Clear ten Galaxy Gate waves, loot the wreckage, and reach the orange gate before your hull gives out.</p>
+    <div class="welcome-controls">
+      <span><b>CLICK ENEMY</b> FIRE</span>
+      <span><b>CLICK / WASD</b> MOVE</span>
+      <span><b>F</b> AUTO-FIRE</span>
+      <span><b>E</b> EXTRACT</span>
+    </div>
+    <button type="button" id="welcomePlay" class="welcome-play">PLAY NOW</button>
+    <button type="button" id="welcomeHangar" class="welcome-secondary">CUSTOMIZE SHIP</button>
+    <button type="button" id="welcomeSkip" class="welcome-skip">SKIP</button>
+  </div>
+</div>
+
+<!-- PILOT REGISTRATION -->
+<div id="registrationOverlay" class="registration-overlay" role="dialog" aria-modal="true" aria-labelledby="registrationTitle">
+  <form id="registrationForm" class="registration-card" novalidate>
+    <div class="registration-kicker">VOID RUNNERS // PILOT REGISTRY</div>
+    <h2 id="registrationTitle">Create your pilot profile</h2>
+    <p>Your callsign, progression, and hangar are saved on this device.</p>
+    <label>
+      Pilot name
+      <input id="pilotNameInput" name="pilotName" type="text" minlength="2" maxlength="20" placeholder="e.g. NovaPilot" autocomplete="nickname" required>
+    </label>
+    <label>
+      Callsign <span>(optional)</span>
+      <input id="pilotCallsignInput" name="callsign" type="text" maxlength="12" placeholder="e.g. NOVA-7" autocomplete="off">
+    </label>
+    <div id="registrationError" class="registration-error" role="alert" hidden></div>
+    <button type="submit" class="registration-submit">ENLIST PILOT</button>
+    <div class="registration-note">MMO account sync arrives with the online expansion.</div>
+  </form>
+</div>
+
+<!-- IN-GAME PRIVACY MODAL (PLAYABLES & SANDBOX SAFE) -->
+<div id="privacyModal" class="registration-overlay privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle" hidden>
+  <div class="registration-card privacy-modal-card">
+    <div class="registration-kicker">VOID RUNNERS // PRIVACY POLICY</div>
+    <h2 id="privacyModalTitle">Privacy &amp; Save Data</h2>
+    <p>Void Runners: Extraction is a single-player game with no third-party analytics or ad tracking SDKs.</p>
+    <div class="privacy-modal-body">
+      <p><strong>Local &amp; Cloud Saves:</strong> Your pilot profile, owned ships, equipment loadouts, missions, settings, and run history are stored locally in browser storage and synced to YouTube Playables cloud storage when running on YouTube Playables.</p>
+      <p><strong>Data Not Collected:</strong> The game does not collect advertising IDs, personal emails, or external telemetry.</p>
+      <p><strong>Resetting Data:</strong> You can clear all local and cloud progress anytime from <em>Settings &rarr; Save Data &rarr; Reset Progress</em>.</p>
+    </div>
+    <button type="button" id="closePrivacyModal" class="registration-submit">CLOSE</button>
+  </div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mobileControls" aria-label="Mobile game controls">
+  <div id="stickZone" role="slider" aria-label="Move joystick"><div id="stickBase"><div id="stickKnob"></div></div><small>MOVE</small></div>
+  <div id="mobileRight">
+    <div id="aimZone"><span>LOCK / AIM<br>+ FIRE</span></div>
+    <div id="mobileActions">
+      <button class="touch-action" data-skill="q" aria-label="Overdrive">✦<small>1</small></button>
+      <button class="touch-action" data-skill="w" aria-label="Rocket Volley">➤<small>2</small></button>
+      <button class="touch-action" data-skill="e" aria-label="Shield Pulse">⬡<small>3</small></button>
+      <button class="touch-action" data-skill="r" aria-label="Singularity">◉<small>4</small></button>
+      <button id="boostTouch" class="touch-action boost-touch" aria-label="Boost">⚡<small>BST</small></button>
+      <button id="brakeTouch" class="touch-action" aria-label="Brake">⏹<small>BRK</small></button>
+      <button id="cycleTargetTouch" class="touch-action" aria-label="Cycle Target">◎<small>LOCK</small></button>
+      <button id="pauseTouch" class="touch-action touch-pause" aria-label="Pause operation">Ⅱ<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result-card">
+    <div class="result-kicker">VOID RUNNERS // OPERATION REPORT</div>
+    <div id="resultIcon" class="result-icon">✓</div>
+    <h2 id="resultTitle">EXTRACTION SUCCESS</h2>
+    <p id="resultSubtitle">Cargo transferred to secure storage.</p>
+    <div class="result-stats">
+      <div><small>VOIDIUM EARNED</small><strong id="resultLoot">0 V</strong></div>
+      <div><small>DESTROYED</small><strong id="resultKills">0</strong></div>
+      <div><small>WAVES CLEARED</small><strong id="resultCores">0/10</strong></div>
+    </div>
+    <p id="resultDetail" class="result-detail"></p>
+    <div class="result-actions">
+      <button id="resultHangar" class="result-secondary">⌂ RETURN TO HANGAR</button>
+      <button id="resultReplay" class="result-primary">↻ PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANDSCAPE ORIENTATION PROMPT (MOBILE PORTRAIT ONLY) -->
+<div id="rotateOverlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" hidden>
+  <div class="rotate-card">
+    <div class="rotate-phone" aria-hidden="true">▯ ↻</div>
+    <h2 id="rotateTitle">ROTATE TO LANDSCAPE</h2>
+    <p>Mobile gameplay runs in horizontal (landscape) mode. Turn your device sideways to continue — your run, ship, and cargo remain intact.</p>
+  </div>
+</div>
+
+</body>
+</html>

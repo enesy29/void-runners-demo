@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="48" viewBox="0 0 96 24">
+<defs>
+  <linearGradient id="beam"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".36" stop-color="#22d3ee"/><stop offset=".62" stop-color="#e879f9"/><stop offset=".84" stop-color="#f0abfc"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <filter id="glow" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.1" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M0 12L68 2L96 12L68 22Z" fill="url(#beam)" filter="url(#glow)"/>
+<path d="M10 12H92" stroke="#fff" stroke-width="2.4" filter="url(#glow)"/>
+<path d="M35 3l7 9-7 9M54 3l7 9-7 9" fill="none" stroke="#f5d0fe" stroke-width="2"/>
+</svg>
